@@ -1,0 +1,31 @@
+.agents/
+.claude/
+.codebuddy/
+.kiro/
+.trae/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+skills-lock.json
+js/version.js
+doc/
+AGENTS.md
+
+# 旧仓库备份与调试产物
+.git-disabled/
+.dbg/
+*.log
+
+# 运行期用户配置：里面是用户自己填的 API Key，绝不入库（模板 *_template.json 保留）
+config/config.json
+config/active_prompts.json
+config/tags_user.json
+config/tags_selection.json
+config/history.json
+config/history_favorites.json
+config/history_backups/
+rules/
+tags/
+.env
