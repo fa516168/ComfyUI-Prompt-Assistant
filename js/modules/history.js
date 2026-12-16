@@ -1237,11 +1237,13 @@ class HistoryManager {
         warnTag.textContent = '⚠️ 记录丢失';
         metaDiv.appendChild(warnTag);
 
-        // 节点 ID
-        const nodeTag = document.createElement('span');
-        nodeTag.className = 'node_id';
-        nodeTag.textContent = `节点 ${nodeId}`;
-        metaDiv.appendChild(nodeTag);
+        // 节点 ID（小白：收藏 ID 里的节点段可能是 -1/undefined 这类脏值，取不到真实序号就别显示这个标签）
+        if (/^\d+$/.test(nodeId)) {
+            const nodeTag = document.createElement('span');
+            nodeTag.className = 'node_id';
+            nodeTag.textContent = `节点 ${nodeId}`;
+            metaDiv.appendChild(nodeTag);
+        }
 
         // 输入 ID
         const inputTag = document.createElement('span');
@@ -1317,10 +1319,14 @@ class HistoryManager {
 
         // 在搜索结果中，或者不是当前节点时，显示节点ID (小白：帮你分辨这是哪个节点产生的历史)
         if (HistoryManager.isSearching || item.node_id !== HistoryManager.currentNodeId) {
-            const nodeIdSpan = document.createElement('span');
-            nodeIdSpan.className = 'node_id';
-            nodeIdSpan.textContent = `节点 ${item.node_id}`;
-            metaDiv.appendChild(nodeIdSpan);
+            // 老记录里 node_id 可能是 -1/undefined 这类脏值，直接拼会显示成“节点 undefined”，
+            // 用 /\d+/ 又会把 "-1" 抠成 "1" 冒充真实节点 1；只认纯数字 id，取不到就不显示这个标签
+            if (/^\d+$/.test(String(item.node_id))) {
+                const nodeIdSpan = document.createElement('span');
+                nodeIdSpan.className = 'node_id';
+                nodeIdSpan.textContent = `节点 ${item.node_id}`;
+                metaDiv.appendChild(nodeIdSpan);
+            }
         }
 
         const inputIdSpan = document.createElement('span');
@@ -2233,6 +2239,17 @@ class HistoryManager {
         const tabContentPairs = [];
         let currentNodeTabIndex = -1;
 
+        // 标签文字可能重复 (多个脏 id 都归到"其他节点"、多个节点标题相同)，
+        // 重复标签在标签栏里看着像同一节点被建了两次，这里统一加序号去重
+        const usedTabLabels = new Set();
+        const uniqueLabel = (base) => {
+            let label = base;
+            let n = 2;
+            while (usedTabLabels.has(label)) label = `${base} (${n++})`;
+            usedTabLabels.add(label);
+            return label;
+        };
+
         orderedNodeIds.forEach((groupNodeId, index) => {
             const nodeItems = nodeGroups[groupNodeId];
             if (!nodeItems || nodeItems.length === 0) return;
@@ -2240,12 +2257,19 @@ class HistoryManager {
             const tab = document.createElement('div');
             tab.className = 'popup_tab';
             if (groupNodeId === nodeId) {
-                tab.textContent = '当前节点';
+                tab.textContent = uniqueLabel('当前节点');
                 tab.classList.add('current_node', 'active');
                 currentNodeTabIndex = tabContentPairs.length; // 记录当前节点标签页在 pairs 数组中的位置
             } else {
-                const nodeNumMatch = String(groupNodeId).match(/\d+/);
-                tab.textContent = `节点 ${nodeNumMatch ? nodeNumMatch[0] : groupNodeId}`;
+                // 只用 node_id 里的数字命名会撞名：脏 id "-1" 会被抠成“节点 1”，
+                // 和真实节点 1 的标签页重复；"undefined" 则直接显示“节点 undefined”。
+                // 只认纯数字 id；优先用画布上的真实节点标题，其他脏 id 统一归到“其他节点”
+                const graphNode = app.canvas?.graph?.getNodeById?.(groupNodeId);
+                const isRealNodeId = /^\d+$/.test(String(groupNodeId));
+                tab.textContent = uniqueLabel(
+                    graphNode?.title
+                        || (isRealNodeId ? `节点 ${groupNodeId}` : '其他节点')
+                );
             }
 
             const tabContent = document.createElement('div');
@@ -2292,7 +2316,7 @@ class HistoryManager {
         // 添加收藏管理标签页
         const favoriteTab = document.createElement('div');
         favoriteTab.className = 'popup_tab';
-        favoriteTab.textContent = '收藏管理';
+        favoriteTab.textContent = uniqueLabel('收藏管理');
         
         const favoriteTabContent = document.createElement('div');
         favoriteTabContent.className = 'popup_tab_content';
@@ -2405,19 +2429,23 @@ class HistoryManager {
         // 将节点ID转换为数组并排序
         // 排序规则：1. 当前节点最前 2. 其他节点按数字序号排序
         const sortedNodeIds = Array.from(nodeIds).sort((a, b) => {
-            // 如果a是当前节点，排在最前面
-            if (a === currentNodeId) return -1;
-            // 如果b是当前节点，排在最前面
-            if (b === currentNodeId) return 1;
+            // 旧写法在 a/b 有一个是当前节点时直接返回 ±1，跳过数字比较，
+            // 比较器对 a/b 不对称，排序结果不稳定，标签页顺序会每次都不一样
+            const isCurrent = (id) => (id === currentNodeId ? 0 : 1);
+            const currentDiff = isCurrent(a) - isCurrent(b);
+            if (currentDiff !== 0) return currentDiff;
 
-            // 提取节点ID中的数字部分
+            // 只认纯数字 id；"-1"/"undefined" 这类脏 id 排到最后，不许冒充 1 号节点
             const getNodeNumber = (id) => {
-                const match = String(id).match(/\d+/);
-                return match ? parseInt(match[0]) : 0;
+                return /^\d+$/.test(String(id)) ? parseInt(id, 10) : Number.MAX_SAFE_INTEGER;
             };
 
             // 按数字大小排序
-            return getNodeNumber(a) - getNodeNumber(b);
+            const numDiff = getNodeNumber(a) - getNodeNumber(b);
+            if (numDiff !== 0) return numDiff;
+
+            // 数字相同（含都取不到数字）时按原始 id 排，保证顺序确定
+            return String(a).localeCompare(String(b));
         });
 
         // 对每个组内的历史记录按时间戳排序（最新的在前）

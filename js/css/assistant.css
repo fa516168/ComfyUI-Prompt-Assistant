@@ -764,6 +764,14 @@
     /* Vue模式下不需要画布缩放 */
 }
 
+/* 用户在设置里选左下时，上面那条右对齐规则要让位（选择器多一个类才压得住） */
+[data-node-id] .assistant-container-common.image-assistant-container.layout-bottom-left-h,
+[data-node-id] .assistant-container-common.image-assistant-container.layout-bottom-left-v,
+[data-node-id] .assistant-container-common.image-assistant-container.layout-left-center-v {
+    left: 6px;
+    right: auto;
+}
+
 /* 确保FloatLabel容器定位上下文 */
 .p-floatlabel:has(.assistant-container-common),
 [class*="float"]:has(.assistant-container-common) {

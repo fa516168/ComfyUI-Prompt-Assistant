@@ -40,6 +40,11 @@
  * 导致弹窗背景透明、按钮/单选框没有配色。
  * 这里在优先级最低的 theme 层用 * 兜底：ComfyUI 只要定义了同名变量就会覆盖本层，
  * 只有在缺失时才生效，因此不会改动 ComfyUI 自带界面。
+ *
+ * 下面「源 token」一节同理：--p-content-*、--p-form-field-*、--p-list-* 这类
+ * 基础 token 在当前前端版本里同样缺失，本插件的 .popup_container 背景、
+ * 标签页文字、输入框配色等 400 多处声明取不到值，整条声明按无效处理，
+ * 弹窗才会变成全透明、把底下的节点图透出来。
  */
 @layer theme {
     * {
@@ -117,6 +122,89 @@
         --p-message-success-color: var(--p-green-500, #22c55e);
         --p-message-error-color: var(--p-red-500, #ef4444);
         --p-message-warn-color: var(--p-yellow-500, #eab308);
+
+        /* ---源 token 兜底 (取色与 ComfyUI 暗色主题一致)--- */
+        /* 内容区: 弹窗/面板背景与描边 */
+        --p-content-background: #18181b;
+        --p-content-color: #ffffff;
+        --p-content-border-color: #3f3f46;
+        --p-content-border-radius: 6px;
+        --p-content-hover-background: #27272a;
+        /* 文字 */
+        --p-text-color: #ffffff;
+        --p-text-muted-color: #a1a1aa;
+        /* 主色 (蓝) */
+        --p-primary-color: #60a5fa;
+        --p-primary-hover-color: #2563eb;
+        --p-primary-contrast-color: #18181b;
+        --p-primary-100: #dbeafe;
+        --p-primary-400: #60a5fa;
+        --p-primary-500: #3b82f6;
+        --p-primary-600: #2563eb;
+        /* 灰阶 surface */
+        --p-surface-0: #09090b;
+        --p-surface-50: #18181b;
+        --p-surface-100: #27272a;
+        --p-surface-400: #71717a;
+        --p-surface-600: #d4d4d8;
+        --p-surface-700: #e4e4e7;
+        /* 语义色 */
+        --p-green-500: #22c55e;
+        --p-green-600: #16a34a;
+        --p-red-400: #f87171;
+        --p-red-500: #ef4444;
+        --p-red-600: #dc2626;
+        --p-red-700: #b91c1c;
+        --p-yellow-500: #eab308;
+        --p-cyan-500: #06b6d4;
+        --p-orange-500: #f97316;
+        /* 输入框 */
+        --p-inputtext-background: #09090b;
+        --p-inputtext-border-color: #52525b;
+        --p-inputtext-border-radius: 6px;
+        --p-inputtext-color: #ffffff;
+        --p-inputtext-focus-border-color: #60a5fa;
+        --p-inputtext-focus-ring-shadow: 0 0 0 0.2rem rgba(96, 165, 250, 0.15);
+        --p-inputtext-hover-border-color: #71717a;
+        --p-inputtext-padding-x: 0.75rem;
+        --p-inputtext-padding-y: 0.5rem;
+        --p-inputtext-shadow: none;
+        /* 表单控件通用 */
+        --p-form-field-background: #09090b;
+        --p-form-field-border-color: #52525b;
+        --p-form-field-border-radius: 6px;
+        --p-form-field-color: #ffffff;
+        --p-form-field-filled-hover-background: #27272a;
+        --p-form-field-focus-border-color: #60a5fa;
+        --p-form-field-hover-border-color: #71717a;
+        --p-form-field-padding-x: 0.75rem;
+        --p-form-field-padding-y: 0.5rem;
+        --p-form-field-shadow: none;
+        /* 列表与选项 */
+        --p-list-gap: 2px;
+        --p-list-padding: 0.5rem 0;
+        --p-list-item-color: #ffffff;
+        --p-list-item-padding: 0.5rem 0.75rem;
+        --p-list-option-border-radius: 4px;
+        --p-list-option-color: #ffffff;
+        --p-list-option-padding: 0.5rem 0.75rem;
+        --p-list-option-focus-background: #27272a;
+        --p-list-option-focus-color: #ffffff;
+        --p-list-option-selected-background: rgba(96, 165, 250, 0.16);
+        --p-list-option-selected-color: rgba(255, 255, 255, 0.87);
+        --p-list-option-selected-focus-background: rgba(96, 165, 250, 0.28);
+        /* 浮层 */
+        --p-overlay-modal-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        --p-overlay-select-background: #18181b;
+        --p-overlay-select-border-color: #3f3f46;
+        --p-overlay-select-border-radius: 6px;
+        --p-overlay-select-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        /* 节点/菜单表面色 (与 ComfyUI 二级菜单底色一致) */
+        --node-component-header-surface: #262729;
+        --interface-menu-component-surface-selected: #27272a;
+        /* 插件自有 CSS 里裸用的旧变量名 */
+        --color-muted: #a1a1aa;
+        --text-primary: #ffffff;
     }
 }
 
@@ -341,6 +429,22 @@
     /* 固定头部 */
     flex: 0 0 auto;
     user-select: none;
+    /* 标题在左，关闭按钮 (X) 在右；容器是 block 时 X 会掉到标题下面靠左 */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.settings-modal .p-dialog-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.settings-modal .p-dialog-header-icons {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
 }
 
 .settings-modal .p-dialog-content {
@@ -382,6 +486,10 @@
     gap: 0.9rem;
     /* 固定底部 */
     flex: 0 0 auto;
+    /* 「取消 / 保存」靠右显示（与标题栏关闭按钮同一侧） */
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
 }
 
 /* 表单部分样式 */
@@ -752,12 +860,6 @@
     padding: 0.45rem 1.05rem !important;
     gap: 0.4rem;
     align-items: center;
-}
-
-/* 底部容器是 block 布局，父级的 gap 不生效，按钮又是 inline-flex 紧挨着，
-   所以用相邻兄弟的外边距把「取消 / 保存」拉开 */
-.settings-modal .p-dialog-footer .p-button + .p-button {
-    margin-left: 1.25rem;
 }
 
 /* ---规则配置大按钮样式--- */

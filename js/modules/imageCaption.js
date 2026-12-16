@@ -459,17 +459,11 @@ class ImageCaption {
         if (!assistant?.nodeId) return null;
 
         try {
-            // 获取位置设置
+            // 读取用户在设置面板里选的位置；旧代码按渲染模式写死，设置项永远不生效
             let locationSetting = app.ui.settings.getSettingValue(
-                "ImageCaption.Location"
+                "ImageCaption.Location",
+                ANCHOR_POSITION.BOTTOM_LEFT_H
             );
-
-            // 根据不同的渲染模式自动分配互不冲突的最佳位置
-            if (nodeMountService.isVueNodesMode()) {
-                locationSetting = ANCHOR_POSITION.BOTTOM_RIGHT_H; // Vue模式右下角避开ID
-            } else {
-                locationSetting = ANCHOR_POSITION.BOTTOM_LEFT_H; // LiteGraph模式保持左下角
-            }
 
             // Create AssistantContainer instance
             const container = new AssistantContainer({
@@ -1956,11 +1950,16 @@ class ImageCaption {
 
         const { container: nodeContainer } = containerInfo;
 
-        // Vue模式：使用绝对定位，挂载到节点容器内（右侧对齐，无需上移避让由于左侧的ID）
+        // Vue模式：绝对定位挂到节点容器内，左右跟随设置项（旧代码写死右侧，设置项无效）
+        const 位置 = app.ui.settings.getSettingValue(
+            "ImageCaption.Location",
+            ANCHOR_POSITION.BOTTOM_LEFT_H
+        );
+        const 靠左 = String(位置).includes("left");
         containerDiv.style.position = 'absolute';
-        containerDiv.style.right = '6px';
+        containerDiv.style.right = 靠左 ? 'auto' : '6px';
         containerDiv.style.bottom = '6px';
-        containerDiv.style.left = 'auto';
+        containerDiv.style.left = 靠左 ? '6px' : 'auto';
         containerDiv.style.top = 'auto';
         containerDiv.style.zIndex = '10';
 
